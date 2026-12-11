@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Pull the latest app configurations from this machine into keymaps/,
+# then commit and push if anything changed.
+#
+# Decides which script to run based on the OS it is called from:
+#   macOS                     -> scripts/sync-config-mac.sh
+#   Windows (Git Bash / MSYS) -> scripts/sync-config-windows.ps1
+#
+# Usage:
+#   ./sync-config            (macOS, or Git Bash on Windows)
+#   sync-config.cmd          (Windows cmd / double-click)
+
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+case "$(uname -s)" in
+    Darwin)
+        exec bash "$repo_root/scripts/sync-config-mac.sh" "$@"
+        ;;
+    MINGW*|MSYS*|CYGWIN*)
+        ps1="$repo_root/scripts/sync-config-windows.ps1"
+        if command -v cygpath >/dev/null 2>&1; then
+            ps1="$(cygpath -w "$ps1")"
+        fi
+        exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$ps1" "$@"
+        ;;
+    *)
+        echo "Unsupported OS: $(uname -s). Only macOS and Windows are supported." >&2
+        exit 1
+        ;;
+esac
