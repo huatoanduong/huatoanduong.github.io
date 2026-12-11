@@ -113,6 +113,27 @@ mkdocs build --clean
 ```
 Removes the `dist/` directory before building.
 
+## Sync Configs
+Pull the latest app configurations (keybindings, settings, extensions) from the current machine into `keymaps/`.
+The script detects the OS. If anything changed, it commits and pushes to the current branch.
+
+```bash
+# macOS, or Git Bash on Windows
+./sync-config
+```
+
+```bat
+:: Windows cmd (or double-click)
+sync-config.cmd
+```
+
+| OS | Script | Apps |
+|---|---|---|
+| macOS | `scripts/sync-config-mac.sh` | Cursor (+ extensions), VS Code, Sublime Text 4, Karabiner |
+| Windows | `scripts/sync-config-windows.ps1` | Cursor (+ extensions), VS Code, Sublime Text 4, ReSharper, Visual Studio, CCleaner |
+
+Apps that are not installed are skipped with a warning.
+
 ## Content Management
 
 ### Resume Structure
