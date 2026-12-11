@@ -42,6 +42,18 @@ function Invoke-Git {
     }
 }
 
+# Never commit to master: syncs go on a sync-config-YYYY-MM-DD branch.
+# If today's branch already exists, switch to it before copying so the copies
+# land on top of it (switching after copying would conflict).
+$today = Get-Date -Format 'yyyy-MM-dd'
+$branch = "sync-config-$today"
+if ((& git rev-parse --abbrev-ref HEAD).Trim() -ne $branch) {
+    & git show-ref --verify --quiet "refs/heads/$branch"
+    if ($LASTEXITCODE -eq 0) {
+        Invoke-Git switch $branch
+    }
+}
+
 Write-Host "Syncing Windows configs into $repoRoot\keymaps"
 
 Write-Host "Cursor"
@@ -99,15 +111,13 @@ if (-not $changes) {
 }
 
 Invoke-Git status --short -- keymaps
-Invoke-Git add -- keymaps
-Invoke-Git commit -m "Sync configs from windows $(Get-Date -Format 'yyyy-MM-dd')"
 
-$branch = (& git rev-parse --abbrev-ref HEAD).Trim()
-& git rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>$null | Out-Null
-if ($LASTEXITCODE -eq 0) {
-    Invoke-Git push
+# Create today's branch from the current branch (local changes carry over).
+if ((& git rev-parse --abbrev-ref HEAD).Trim() -ne $branch) {
+    Invoke-Git switch -c $branch
 }
-else {
-    Invoke-Git push -u origin $branch
-}
+
+Invoke-Git add -- keymaps
+Invoke-Git commit -m "Sync configs from windows $today"
+Invoke-Git push -u origin $branch
 Write-Host "Pushed config changes to $branch."

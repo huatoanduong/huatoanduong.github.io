@@ -13,6 +13,16 @@ app_support="$HOME/Library/Application Support"
 copied=0
 skipped=0
 
+# Never commit to master: syncs go on a sync-config-YYYY-MM-DD branch.
+# If today's branch already exists, switch to it before copying so the copies
+# land on top of it (switching after copying would conflict).
+today="$(date +%Y-%m-%d)"
+branch="sync-config-$today"
+if [[ "$(git rev-parse --abbrev-ref HEAD)" != "$branch" ]] \
+    && git show-ref --verify --quiet "refs/heads/$branch"; then
+    git switch "$branch"
+fi
+
 copy_if_exists() {
     local src="$1" dest="$2"
     if [[ -f "$src" ]]; then
@@ -61,13 +71,13 @@ if [[ -z "$(git status --porcelain -- keymaps)" ]]; then
 fi
 
 git status --short -- keymaps
-git add -- keymaps
-git commit -m "Sync configs from mac $(date +%Y-%m-%d)"
 
-branch="$(git rev-parse --abbrev-ref HEAD)"
-if git rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; then
-    git push
-else
-    git push -u origin "$branch"
+# Create today's branch from the current branch (local changes carry over).
+if [[ "$(git rev-parse --abbrev-ref HEAD)" != "$branch" ]]; then
+    git switch -c "$branch"
 fi
+
+git add -- keymaps
+git commit -m "Sync configs from mac $today"
+git push -u origin "$branch"
 echo "Pushed config changes to $branch."
