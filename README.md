@@ -115,7 +115,7 @@ Removes the `dist/` directory before building.
 
 ## Sync Configs
 Pull the latest app configurations (keybindings, settings, extensions) from the current machine into `keymaps/`.
-The script detects the OS. If anything changed, it commits and pushes to the current branch.
+The script detects the OS. If anything changed, it commits on a `sync-config-YYYY-MM-DD` branch (created from the current branch, or reused if it already exists) and pushes that branch. It never commits to `master`.
 
 ```bash
 # macOS, or Git Bash on Windows
